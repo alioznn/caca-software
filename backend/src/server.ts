@@ -8,6 +8,9 @@ import dotenv from 'dotenv';
 import statusRoutes from './routes/status';
 import featuresRoutes from './routes/features';
 import contactRoutes from './routes/contact';
+import menuRoutes from './routes/menu';
+import authRoutes from './routes/auth';
+import adminRoutes from './routes/admin';
 
 // Import middleware
 import errorHandler from './middleware/error';
@@ -50,6 +53,9 @@ app.get('/health', (req, res) => {
 app.use('/api/status', statusRoutes);
 app.use('/api/features', featuresRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/menu', menuRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 
 // 404 handler
 app.use(notFound);

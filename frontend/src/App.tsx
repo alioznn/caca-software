@@ -1,42 +1,159 @@
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import React, { useState } from 'react';
+import { Routes, Route, Link } from 'react-router-dom';
+import Sidebar from './components/Sidebar';
+import LoginForm from './components/Auth/LoginForm';
+import RegisterForm from './components/Auth/RegisterForm';
+import AdminPanel from './components/Admin/AdminPanel';
+import Home from './pages/Home';
+import Contact from './pages/Contact';
+import FeaturesPage from './pages/Features';
 
-function App() {
+// Navbar Component
+const Navbar = ({ onToggleSidebar }: { onToggleSidebar: () => void }) => {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userType, setUserType] = useState('');
+
+  React.useEffect(() => {
+    const token = localStorage.getItem('token');
+    const type = localStorage.getItem('userType');
+    setIsLoggedIn(!!token);
+    setUserType(type || '');
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('userType');
+    localStorage.removeItem('userEmail');
+    setIsLoggedIn(false);
+    setUserType('');
+    window.location.href = '/';
+  };
+
+  return (
+    <nav className="navbar">
+      <div className="navbar-content">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <button 
+            onClick={onToggleSidebar}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '1.5rem',
+              cursor: 'pointer',
+              padding: '0.5rem',
+              borderRadius: '0.5rem',
+              color: '#6b7280',
+              transition: 'background-color 0.2s'
+            }}
+            title="Menüyü Aç/Kapat"
+          >
+            ☰
+          </button>
+          <Link to="/" className="logo">
+            <img 
+              src="/logo.svg" 
+              alt="CACA Software" 
+              style={{ 
+                width: '4rem', 
+                height: '4rem',
+                objectFit: 'contain'
+              }} 
+            />
+          </Link>
+        </div>
+        <ul className="nav-links">
+          <li><Link to="/contact">İletişim</Link></li>
+          {isLoggedIn ? (
+            <>
+              {userType === 'admin' && (
+                <li><Link to="/admin" className="btn-secondary">Admin</Link></li>
+              )}
+              <li><button onClick={handleLogout} className="btn-secondary">Çıkış</button></li>
+            </>
+          ) : (
+            <>
+              <li><Link to="/login" className="btn-secondary">Giriş</Link></li>
+              <li><Link to="/register" className="btn-primary">Kayıt Ol</Link></li>
+            </>
+          )}
+        </ul>
+      </div>
+    </nav>
+  );
+};
+
+// Hero Section
+const Hero = () => (
+  <section className="hero">
+    <div className="container">
+      <h1>Modern Web Uygulamaları</h1>
+      <p>CACA Software ile hızlı, güvenli ve ölçeklenebilir full-stack web uygulamaları geliştirin.</p>
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <Link to="/contact" className="btn-primary">Hemen Başla →</Link>
+        <button className="btn-secondary">Demo İzle</button>
+      </div>
+    </div>
+  </section>
+);
+
+// Features Section
+const Features = () => {
+  const [features, setFeatures] = useState([]);
+  const [featuresLoading, setFeaturesLoading] = useState(true);
+
+  const fetchFeatures = async () => {
+    try {
+      const response = await fetch('/api/features');
+      const data = await response.json();
+      setFeatures(data);
+    } catch (error) {
+      console.error('Features yüklenemedi:', error);
+    } finally {
+      setFeaturesLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchFeatures();
+  }, []);
+
+  const defaultFeatures = [
+    { id: 1, title: 'Hızlı Teslim', desc: 'Agile süreç + CI/CD ile haftalık sürümler.' },
+    { id: 2, title: 'Güvenli Altyapı', desc: 'Auth, RBAC, rate limit, OWASP önlemleri.' },
+    { id: 3, title: 'Ölçeklenebilir Mimari', desc: 'Bulutta yatay/dikey ölçekleme.' }
+  ];
+
+  const displayFeatures = features.length > 0 ? features : defaultFeatures;
+
+  return (
+    <section className="features">
+      <div className="container">
+        <h2>Özellikler</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {displayFeatures.map((feature) => (
+            <div key={feature.id} className="feature-card">
+              <div className="feature-icon">⚡</div>
+              <h3>{feature.title}</h3>
+              <p>{feature.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// Contact Form
+const ContactForm = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     message: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [features, setFeatures] = useState([
-    { id: 1, title: 'Hızlı Geliştirme', desc: 'Vite ile ultra hızlı geliştirme deneyimi ve anında hot reload.', icon: '🚀' },
-    { id: 2, title: 'Tip Güvenliği', desc: 'TypeScript ile güvenli ve hatasız kod yazın.', icon: '🔒' },
-    { id: 3, title: 'Responsive Tasarım', desc: 'Tüm cihazlarda mükemmel görünüm ve kullanıcı deneyimi.', icon: '📱' }
-  ]);
-  const [featuresLoading, setFeaturesLoading] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState('');
 
-  const fetchFeatures = async () => {
-    setFeaturesLoading(true);
-    try {
-      const response = await fetch('/api/features');
-      if (response.ok) {
-        const data = await response.json();
-        setFeatures(data);
-      }
-    } catch (error) {
-      console.error('Features fetch error:', error);
-    } finally {
-      setFeaturesLoading(false);
-    }
-  };
-
-  // Component mount olduğunda features'ları çek
-  React.useEffect(() => {
-    fetchFeatures();
-  }, []);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -44,11 +161,10 @@ function App() {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setSubmitStatus('idle');
-
+    
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
@@ -57,7 +173,7 @@ function App() {
         },
         body: JSON.stringify(formData),
       });
-
+      
       if (response.ok) {
         setSubmitStatus('success');
         setFormData({ name: '', email: '', message: '' });
@@ -65,7 +181,6 @@ function App() {
         setSubmitStatus('error');
       }
     } catch (error) {
-      console.error('Form submission error:', error);
       setSubmitStatus('error');
     } finally {
       setIsSubmitting(false);
@@ -73,600 +188,130 @@ function App() {
   };
 
   return (
-    <Router>
-      <div style={{ 
-        minHeight: '100vh', 
-        backgroundColor: 'white',
-        fontFamily: 'Inter, sans-serif'
-      }}>
-        {/* Navbar */}
-        <nav style={{
-          backgroundColor: 'white',
-          borderBottom: '1px solid #e5e7eb',
-          padding: '1rem 0'
-        }}>
-          <div style={{
-            maxWidth: '72rem',
-            margin: '0 auto',
-            padding: '0 1rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}>
-                <Link to="/" style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  textDecoration: 'none'
-                }}>
-                  <img 
-                    src="/logo.svg" 
-                    alt="CACA Software Logo" 
-                    style={{ 
-                      width: '4rem', 
-                      height: '4rem',
-                      objectFit: 'contain'
-                    }}
-                  />
-                  <div style={{
-                    fontSize: '1.5rem',
-                    fontWeight: '700',
-                    color: '#2563eb'
-                  }}>
-                    CACA
-                  </div>
-                </Link>
-            <div style={{ display: 'flex', gap: '2rem' }}>
-              <a href="#features" style={{ color: '#4b5563', textDecoration: 'none' }}>Özellikler</a>
-              <Link to="/contact" style={{ color: '#4b5563', textDecoration: 'none' }}>İletişim</Link>
-              <Link to="/contact" style={{
-                backgroundColor: '#2563eb',
-                color: 'white',
-                padding: '0.5rem 1rem',
-                borderRadius: '0.5rem',
-                textDecoration: 'none'
-              }}>Başla</Link>
-            </div>
-          </div>
-        </nav>
-
-      {/* Hero Section */}
-      <section style={{
-        background: 'linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%)',
-        padding: '5rem 0',
-        textAlign: 'center'
-      }}>
-        <div style={{
-          maxWidth: '72rem',
-          margin: '0 auto',
-          padding: '0 1rem'
-        }}>
-          <h1 style={{
-            fontSize: '3.5rem',
-            fontWeight: '700',
-            color: '#1f2937',
-            marginBottom: '1.5rem'
-          }}>
-            Modern Web <span style={{ color: '#2563eb' }}>Uygulamaları</span>
-          </h1>
-          <p style={{
-            fontSize: '1.25rem',
-            color: '#4b5563',
-            marginBottom: '2rem',
-            maxWidth: '42rem',
-            margin: '0 auto 2rem'
-          }}>
-            CACA Software ile hızlı, güvenli ve ölçeklenebilir full-stack web uygulamaları geliştirin.
-          </p>
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link to="/contact" style={{
-              backgroundColor: '#2563eb',
-              color: 'white',
-              padding: '0.75rem 1.5rem',
-              borderRadius: '0.5rem',
-              textDecoration: 'none',
-              fontWeight: '600'
-            }}>
-              Hemen Başla →
-            </Link>
-            <button onClick={() => alert('Demo özelliği yakında!')} style={{
-              backgroundColor: 'transparent',
-              color: '#4b5563',
-              padding: '0.75rem 1.5rem',
-              borderRadius: '0.5rem',
-              border: '1px solid #d1d5db',
-              fontWeight: '600',
-              cursor: 'pointer'
-            }}>
-              ▶ Demo İzle
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section id="features" style={{
-        padding: '5rem 0',
-        backgroundColor: 'white'
-      }}>
-        <div style={{
-          maxWidth: '72rem',
-          margin: '0 auto',
-          padding: '0 1rem'
-        }}>
-          <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-            <h2 style={{
-              fontSize: '2.5rem',
-              fontWeight: '700',
-              color: '#1f2937',
-              marginBottom: '1rem'
-            }}>
-              Neden CACA Software?
-            </h2>
-            <p style={{
-              fontSize: '1.25rem',
-              color: '#4b5563',
-              maxWidth: '48rem',
-              margin: '0 auto'
-            }}>
-              Modern web geliştirme standartlarını benimseyen, performans odaklı çözümler sunuyoruz.
-            </p>
-          </div>
-
-                {featuresLoading ? (
-                  <div style={{ textAlign: 'center', padding: '2rem' }}>
-                    <div style={{ fontSize: '1.5rem', color: '#6b7280' }}>Yükleniyor...</div>
-                  </div>
-                ) : (
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                    gap: '2rem'
-                  }}>
-                    {features.map((feature) => (
-                      <div key={feature.id} style={{
-                        backgroundColor: '#f9fafb',
-                        padding: '2rem',
-                        borderRadius: '0.5rem',
-                        border: '1px solid #e5e7eb',
-                        textAlign: 'center'
-                      }}>
-                        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{feature.icon}</div>
-                        <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '1rem', color: '#1f2937' }}>
-                          {feature.title}
-                        </h3>
-                        <p style={{ color: '#6b7280', lineHeight: '1.6' }}>
-                          {feature.desc}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section style={{
-        padding: '5rem 0',
-        backgroundColor: '#2563eb',
-        color: 'white',
-        textAlign: 'center'
-      }}>
-        <div style={{
-          maxWidth: '72rem',
-          margin: '0 auto',
-          padding: '0 1rem'
-        }}>
-          <h2 style={{
-            fontSize: '2.5rem',
-            fontWeight: '700',
-            marginBottom: '1rem'
-          }}>
-            Projenizi Hayata Geçirin
-          </h2>
-          <p style={{
-            fontSize: '1.25rem',
-            marginBottom: '2rem',
-            opacity: '0.9',
-            maxWidth: '42rem',
-            margin: '0 auto 2rem'
-          }}>
-            Modern teknolojilerle güçlü web uygulamaları geliştirmek için bugün bizimle iletişime geçin.
-          </p>
-          <Link to="/contact" style={{
-            backgroundColor: 'white',
-            color: '#2563eb',
-            padding: '0.75rem 2rem',
-            borderRadius: '0.5rem',
-            textDecoration: 'none',
-            fontWeight: '600',
-            display: 'inline-block'
-          }}>
-            İletişime Geç →
-          </Link>
-      </div>
-      </section>
-
-      {/* Footer */}
-      <footer style={{
-        backgroundColor: '#1f2937',
-        color: 'white',
-        padding: '3rem 0 2rem'
-      }}>
-        <div style={{
-          maxWidth: '72rem',
-          margin: '0 auto',
-          padding: '0 1rem',
+    <div className="container" style={{ maxWidth: '600px', margin: '0 auto', padding: '2rem' }}>
+      <h2 style={{ textAlign: 'center', marginBottom: '2rem' }}>İletişim</h2>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <input
+          type="text"
+          name="name"
+          placeholder="Ad Soyad"
+          value={formData.name}
+          onChange={handleInputChange}
+          className="input-field"
+          required
+        />
+        <input
+          type="email"
+          name="email"
+          placeholder="E-posta"
+          value={formData.email}
+          onChange={handleInputChange}
+          className="input-field"
+          required
+        />
+        <textarea
+          name="message"
+          placeholder="Mesajınız"
+          value={formData.message}
+          onChange={handleInputChange}
+          className="input-field"
+          rows="5"
+          required
+        />
+        <button 
+          type="submit" 
+          className="btn-primary" 
+          disabled={isSubmitting}
+          style={{ alignSelf: 'center' }}
+        >
+          {isSubmitting ? 'Gönderiliyor...' : 'Gönder'}
+        </button>
+      </form>
+      
+      {submitStatus === 'success' && (
+        <div style={{ 
+          background: '#d1fae5', 
+          color: '#065f46', 
+          padding: '1rem', 
+          borderRadius: '0.5rem', 
+          marginTop: '1rem',
           textAlign: 'center'
         }}>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  marginBottom: '1rem',
-                  justifyContent: 'center'
-                }}>
-                  <img 
-                    src="/logo.svg" 
-                    alt="CACA Software Logo" 
-                    style={{ 
-                      width: '4rem', 
-                      height: '4rem',
-                      objectFit: 'contain'
-                    }}
-                  />
-                  <div style={{
-                    fontSize: '1.5rem',
-                    fontWeight: '700',
-                    color: '#2563eb'
-                  }}>
-                    CACA Software
-                  </div>
-                </div>
-          <p style={{ color: '#9ca3af', marginBottom: '2rem' }}>
-            Modern web uygulamaları geliştirme uzmanı
-          </p>
-          <div style={{
-            borderTop: '1px solid #374151',
-            paddingTop: '2rem',
-            color: '#9ca3af'
-          }}>
-            © 2025 CACA Software. Tüm hakları saklıdır.
-          </div>
+          Mesajınız başarıyla gönderildi!
         </div>
-      </footer>
+      )}
+      
+      {submitStatus === 'error' && (
+        <div style={{ 
+          background: '#fee2e2', 
+          color: '#991b1b', 
+          padding: '1rem', 
+          borderRadius: '0.5rem', 
+          marginTop: '1rem',
+          textAlign: 'center'
+        }}>
+          Mesaj gönderilirken bir hata oluştu. Lütfen tekrar deneyin.
+        </div>
+      )}
+    </div>
+  );
+};
 
-      {/* Routes */}
-      <Routes>
-        <Route path="/" element={<div></div>} />
-        <Route path="/contact" element={
-          <div style={{
-            padding: '5rem 0',
-            backgroundColor: '#f9fafb',
-            minHeight: '80vh'
-          }}>
-            <div style={{
-              maxWidth: '72rem',
-              margin: '0 auto',
-              padding: '0 1rem'
-            }}>
-              <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-                <h1 style={{
-                  fontSize: '2.5rem',
-                  fontWeight: '700',
-                  color: '#1f2937',
-                  marginBottom: '1rem'
-                }}>
-                  İletişim
-                </h1>
-                <p style={{
-                  fontSize: '1.25rem',
-                  color: '#4b5563'
-                }}>
-                  Bizimle iletişime geçin ve projenizi hayata geçirin.
-                </p>
-              </div>
-
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                gap: '3rem',
-                alignItems: 'start'
-              }}>
-                {/* İletişim Formu */}
-                <div style={{
-                  backgroundColor: 'white',
-                  padding: '2rem',
-                  borderRadius: '0.5rem',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                }}>
-                  <h3 style={{ 
-                    marginBottom: '1.5rem', 
-                    color: '#1f2937',
-                    fontSize: '1.5rem',
-                    fontWeight: '600'
-                  }}>
-                    Mesaj Gönder
-                  </h3>
-                  <form onSubmit={handleSubmit}>
-                    <div style={{ marginBottom: '1rem' }}>
-                      <label style={{
-                        display: 'block',
-                        marginBottom: '0.5rem',
-                        color: '#374151',
-                        fontWeight: '500'
-                      }}>
-                        İsim
-                      </label>
-                      <input
-                        type="text"
-                        name="name"
-                        value={formData.name}
-                        onChange={handleInputChange}
-                        required
-                        style={{
-                          width: '100%',
-                          padding: '0.75rem',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '0.5rem',
-                          fontSize: '1rem',
-                          outline: 'none'
-                        }}
-                        placeholder="Adınız ve soyadınız"
-                      />
-                    </div>
-                    
-                    <div style={{ marginBottom: '1rem' }}>
-                      <label style={{
-                        display: 'block',
-                        marginBottom: '0.5rem',
-                        color: '#374151',
-                        fontWeight: '500'
-                      }}>
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        required
-                        style={{
-                          width: '100%',
-                          padding: '0.75rem',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '0.5rem',
-                          fontSize: '1rem',
-                          outline: 'none'
-                        }}
-                        placeholder="email@example.com"
-                      />
-                    </div>
-                    
-                    <div style={{ marginBottom: '1.5rem' }}>
-                      <label style={{
-                        display: 'block',
-                        marginBottom: '0.5rem',
-                        color: '#374151',
-                        fontWeight: '500'
-                      }}>
-                        Mesaj
-                      </label>
-                      <textarea
-                        name="message"
-                        value={formData.message}
-                        onChange={handleInputChange}
-                        required
-                        rows={5}
-                        style={{
-                          width: '100%',
-                          padding: '0.75rem',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '0.5rem',
-                          fontSize: '1rem',
-                          outline: 'none',
-                          resize: 'vertical'
-                        }}
-                        placeholder="Projeniz hakkında detayları paylaşın..."
-                      />
-                    </div>
-                    
-                    {submitStatus === 'success' && (
-                      <div style={{
-                        backgroundColor: '#d1fae5',
-                        color: '#065f46',
-                        padding: '0.75rem',
-                        borderRadius: '0.5rem',
-                        marginBottom: '1rem',
-                        border: '1px solid #a7f3d0'
-                      }}>
-                        ✅ Mesajınız başarıyla gönderildi! En kısa sürede size dönüş yapacağız.
-                      </div>
-                    )}
-                    
-                    {submitStatus === 'error' && (
-                      <div style={{
-                        backgroundColor: '#fee2e2',
-                        color: '#991b1b',
-                        padding: '0.75rem',
-                        borderRadius: '0.5rem',
-                        marginBottom: '1rem',
-                        border: '1px solid #fca5a5'
-                      }}>
-                        ❌ Mesaj gönderilirken bir hata oluştu. Lütfen tekrar deneyin.
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      style={{
-                        width: '100%',
-                        backgroundColor: isSubmitting ? '#9ca3af' : '#2563eb',
-                        color: 'white',
-                        padding: '0.75rem 1.5rem',
-                        borderRadius: '0.5rem',
-                        border: 'none',
-                        fontSize: '1rem',
-                        fontWeight: '600',
-                        cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                        transition: 'background-color 0.2s'
-                      }}
-                    >
-                      {isSubmitting ? 'Gönderiliyor...' : 'Mesaj Gönder'}
-        </button>
-                  </form>
-                </div>
-
-                {/* İletişim Bilgileri */}
-                <div style={{
-                  backgroundColor: 'white',
-                  padding: '2rem',
-                  borderRadius: '0.5rem',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                }}>
-                  <h3 style={{ 
-                    marginBottom: '1.5rem', 
-                    color: '#1f2937',
-                    fontSize: '1.5rem',
-                    fontWeight: '600'
-                  }}>
-                    İletişim Bilgileri
-                  </h3>
-                  
-                  <div style={{ marginBottom: '1.5rem' }}>
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      marginBottom: '1rem'
-                    }}>
-                      <div style={{
-                        width: '3rem',
-                        height: '3rem',
-                        backgroundColor: '#2563eb',
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginRight: '1rem'
-                      }}>
-                        📧
-                      </div>
-                      <div>
-                        <p style={{ fontWeight: '600', color: '#1f2937', margin: 0 }}>Email</p>
-                              <p style={{ color: '#4b5563', margin: 0 }}>ozen@cacasoftware.com</p>
-                      </div>
-                    </div>
-                    
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      marginBottom: '1rem'
-                    }}>
-                      <div style={{
-                        width: '3rem',
-                        height: '3rem',
-                        backgroundColor: '#10b981',
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginRight: '1rem'
-                      }}>
-                        📞
-                      </div>
-                      <div>
-                        <p style={{ fontWeight: '600', color: '#1f2937', margin: 0 }}>Telefon</p>
-                        <p style={{ color: '#4b5563', margin: 0 }}>+90 (555) 123 45 67</p>
-                      </div>
-                    </div>
-                    
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center'
-                    }}>
-                      <div style={{
-                        width: '3rem',
-                        height: '3rem',
-                        backgroundColor: '#f59e0b',
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginRight: '1rem'
-                      }}>
-                        📍
-                      </div>
-                      <div>
-                        <p style={{ fontWeight: '600', color: '#1f2937', margin: 0 }}>Adres</p>
-                        <p style={{ color: '#4b5563', margin: 0 }}>ANKARA/Türkiye</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div style={{
-                    backgroundColor: '#f0f9ff',
-                    padding: '1rem',
-                    borderRadius: '0.5rem',
-                    border: '1px solid #bae6fd'
-                  }}>
-                    <p style={{
-                      color: '#0369a1',
-                      margin: 0,
-                      fontSize: '0.875rem',
-                      lineHeight: '1.5'
-                    }}>
-                      💡 <strong>İpucu:</strong> Projeniz hakkında ne kadar detay verirseniz, 
-                      size o kadar hızlı ve doğru teklif sunabiliriz.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        } />
-        <Route path="*" element={
-          <div style={{
-            padding: '5rem 0',
-            textAlign: 'center',
-            minHeight: '50vh'
-          }}>
-            <div style={{
-              maxWidth: '72rem',
-              margin: '0 auto',
-              padding: '0 1rem'
-            }}>
-              <h1 style={{
-                fontSize: '4rem',
-                fontWeight: '700',
-                color: '#1f2937',
-                marginBottom: '1rem'
-              }}>
-                404
-              </h1>
-              <p style={{
-                fontSize: '1.25rem',
-                color: '#4b5563',
-                marginBottom: '2rem'
-              }}>
-                Sayfa bulunamadı
-              </p>
-              <Link to="/" style={{
-                backgroundColor: '#2563eb',
-                color: 'white',
-                padding: '0.75rem 1.5rem',
-                borderRadius: '0.5rem',
-                textDecoration: 'none',
-                fontWeight: '600'
-              }}>
-                Ana Sayfaya Dön
-              </Link>
-            </div>
-          </div>
-        } />
-      </Routes>
+// Footer
+const Footer = () => (
+  <footer className="footer">
+    <div className="footer-content">
+      <div>
+        <h3>CACA Software</h3>
+        <p>Modern web uygulamaları geliştirme</p>
       </div>
-    </Router>
+      <div>
+        <h3>İletişim</h3>
+        <p>ANKARA/Türkiye</p>
+        <p>ozen@cacasoftware.com</p>
+      </div>
+    </div>
+    <div className="footer-bottom">
+      <p>© 2025 CACA Software. Tüm hakları saklıdır.</p>
+    </div>
+  </footer>
+);
+
+// 404 Page
+const NotFound = () => (
+  <div className="container" style={{ textAlign: 'center', padding: '4rem 0' }}>
+    <h1 style={{ fontSize: '4rem', marginBottom: '1rem' }}>404</h1>
+    <h2 style={{ marginBottom: '1rem' }}>Sayfa Bulunamadı</h2>
+    <p style={{ marginBottom: '2rem' }}>Aradığınız sayfa mevcut değil.</p>
+    <Link to="/" className="btn-primary">Ana Sayfaya Dön</Link>
+  </div>
+);
+
+// Main App Component
+function App() {
+  const [sidebarVisible, setSidebarVisible] = useState(true);
+
+  const toggleSidebar = () => {
+    setSidebarVisible(!sidebarVisible);
+  };
+
+  return (
+    <div className="min-h-screen">
+      <Sidebar isVisible={sidebarVisible} />
+      <div className={`main-content ${!sidebarVisible ? 'full-width' : ''}`}>
+        <Navbar onToggleSidebar={toggleSidebar} />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/login" element={<LoginForm />} />
+          <Route path="/register" element={<RegisterForm />} />
+          <Route path="/admin" element={<AdminPanel />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+        <Footer />
+      </div>
+    </div>
   );
 }
 
